@@ -26,11 +26,17 @@
 
 ```sh
 python tools/build-bundle.py --platform osx-arm64 --voice ko --out dist
+python tools/check-bundle.py --dir dist     # voice.json 이 가리키는 파일이 다 있는지
 python tools/write-manifest.py --dir dist --tag v1
+python -m unittest discover -s tests        # 네트워크 없이 도는 시험
 ```
 
 플랫폼은 `osx-arm64` · `osx-x64` · `linux-x64` · `win-x64`.
 태그를 밀면 GitHub Actions 가 넷을 모두 굽고 릴리스에 올린다.
+손으로 돌리면(workflow_dispatch) 굽기만 하고 결과를 아티팩트로 남긴다. PR 마다 `linux-x64` 하나를 구워 확인한다.
+
+받는 원본(sherpa-onnx 배포본과 음성 모델)은 `tools/build-bundle.py` 에 SHA-256 으로 고정되어 있다.
+해시가 맞지 않으면 굽지 않고 멈춘다. 버전을 올릴 때는 원본을 받아 해시를 새로 적는다.
 
 `manifest.json` 하나에 주소·크기·해시가 적힌다. 앱은 그것만 읽는다 —
 파일 이름을 앱에 박아 두면 번들 구성을 바꿀 때마다 앱을 새로 내야 한다.

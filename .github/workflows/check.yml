@@ -1,0 +1,40 @@
+# PR 마다 스크립트를 시험하고 번들 하나를 실제로 구워 본다.
+#
+# 굽기 로직은 태그를 밀어야만 돌았다. 그런데 앱은 최신 릴리스를 바로 읽으므로
+# 잘못 구운 번들이 곧바로 사용자에게 간다. 넷 중 하나만 구워도 대부분은 걸린다.
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 시험
+        run: python -m unittest discover -s tests -v
+
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: sources-linux-x64-${{ hashFiles('tools/build-bundle.py') }}
+
+      - name: 번들 하나 굽기
+        run: python tools/build-bundle.py --platform linux-x64 --voice ko --out dist
+
+      - name: 번들 확인
+        run: |
+          python tools/check-bundle.py --dir dist
+          python tools/write-manifest.py --dir dist --tag check
+          cat dist/manifest.json

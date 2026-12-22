@@ -127,6 +127,7 @@ class BuildTest(unittest.TestCase):
         for path in build.LICENSES.iterdir():
             self.assertIn(f"licenses/{path.name}", names)
         self.assertEqual(spec["licenses"], "licenses")
+        self.assertEqual(load("check-bundle").check(out / "voice-ko-linux-x64.zip"), [])
 
 
 if __name__ == "__main__":

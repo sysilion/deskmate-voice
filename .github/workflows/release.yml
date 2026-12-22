@@ -7,7 +7,13 @@ name: release
 on:
   push:
     tags: ["v*"]
+  # 손으로 돌리면 굽기만 하고 릴리스는 만들지 않는다. 결과는 아티팩트로 받아 본다.
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "manifest 주소에 넣을 태그. 시험용이라 릴리스는 만들지 않는다."
+        required: false
+        default: dry-run
 
 # 릴리스를 만들려면 토큰에 쓰기 권한이 있어야 한다. 기본값은 읽기뿐이다.
 permissions:
@@ -29,19 +35,34 @@ jobs:
           path: .cache
           key: sources-${{ hashFiles('tools/build-bundle.py') }}
 
+      - name: 시험
+        run: python -m unittest discover -s tests
+
       - name: 번들 굽기
         run: |
           for platform in osx-arm64 osx-x64 linux-x64 win-x64; do
             python tools/build-bundle.py --platform "$platform" --voice ko --out dist
           done
 
+      - name: 번들 확인
+        run: python tools/check-bundle.py --dir dist
+
+      # 손으로 돌릴 때 브랜치 이름이 태그 자리에 들어가면 없는 주소를 가리킨다.
       - name: 목록 만들기
-        run: python tools/write-manifest.py --dir dist --tag "${{ github.ref_name }}"
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag || 'dry-run' }}
+        run: python tools/write-manifest.py --dir dist --tag "$TAG"
 
       - name: 확인
         run: |
           ls -lh dist
           cat dist/manifest.json
+
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type != 'tag'
+        with:
+          name: voice-bundles
+          path: dist/
 
       - uses: softprops/action-gh-release@v2
         if: github.ref_type == 'tag'
