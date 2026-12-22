@@ -37,6 +37,14 @@ python tools/write-manifest.py --dir dist --tag v1
 
 ## 라이선스
 
-굽는 스크립트는 MIT. **담기는 것은 각자의 라이선스를 따른다** —
-sherpa-onnx 는 Apache-2.0, espeak-ng 는 GPL-3.0, 음성 모델은 원본 배포처의 조건을 본다.
-번들을 다시 배포한다면 그 조건을 확인할 것.
+굽는 스크립트는 MIT. **담기는 것은 각자의 라이선스를 따른다.** 번들 안의 `licenses/` 에
+고지(`NOTICE.md`)와 라이선스 전문이 같이 들어간다. 원본은 이 저장소의 [`licenses/`](licenses/) 다.
+
+| 구성 요소 | 라이선스 |
+| --- | --- |
+| sherpa-onnx 실행 파일 | Apache-2.0. 정적으로 링크된 espeak-ng 때문에 실행 파일 전체는 GPL-3.0 조건 |
+| espeak-ng 와 발음 데이터 | GPL-3.0 이상 |
+| onnxruntime | MIT |
+| 한국어 음성 `ko_KO-kss_low` | CC0-1.0 (학습에 쓴 KSS 데이터셋은 CC BY-NC-SA 4.0 으로 표기됨) |
+
+sherpa-onnx 버전을 올리거나 음성을 더하면 `licenses/NOTICE.md` 와 전문도 같이 고친다.

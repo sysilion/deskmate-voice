@@ -122,6 +122,11 @@ class BuildTest(unittest.TestCase):
         self.assertNotIn("bin/sherpa-onnx-vad", names)
         self.assertNotIn("espeak-ng-data/en_dict", names)
         self.assertEqual(spec["exe"], "bin/sherpa-onnx-offline-tts")
+        # 담는 것마다 라이선스가 다르다. 고지와 전문이 번들에 같이 가야 한다.
+        self.assertIn("licenses/NOTICE.md", names)
+        for path in build.LICENSES.iterdir():
+            self.assertIn(f"licenses/{path.name}", names)
+        self.assertEqual(spec["licenses"], "licenses")
 
 
 if __name__ == "__main__":

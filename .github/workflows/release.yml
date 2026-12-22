@@ -50,5 +50,12 @@ jobs:
           body: |
             deskmate 가 받아 쓰는 음성 번들입니다. 사람이 직접 받을 것은 없습니다.
 
-            [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) 실행 파일과
+            [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 실행 파일과
             음성 모델에서 **말하는 데 필요한 것만** 남겼습니다.
+
+            담긴 것은 각자의 라이선스를 따릅니다. 각 번들의 `licenses/` 에 고지와 전문이 있습니다.
+
+            - sherpa-onnx: Apache-2.0 (실행 파일에 espeak-ng 가 정적으로 링크되어 실행 파일 전체는 GPL-3.0 조건)
+            - espeak-ng: GPL-3.0 이상. 소스는 https://github.com/k2-fsa/sherpa-onnx 의 해당 버전 `cmake/` 에 고정된 커밋에 있습니다.
+            - onnxruntime: MIT
+            - 한국어 음성 ko_KO-kss_low: CC0-1.0 (MycroftAI mimic3-voices, KSS 데이터셋 기반)

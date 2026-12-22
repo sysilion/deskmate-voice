@@ -12,6 +12,7 @@ sherpa-onnx 배포본과 음성 모델에서 **말하는 데 필요한 것만** 
   lib/          그 실행 파일이 실제로 링크하는 라이브러리만
   espeak-ng-data/  이 음성이 쓰는 언어 사전과 공용 표만
   *.onnx, tokens.txt, *.onnx.json
+  licenses/     담긴 것들의 라이선스 전문과 고지(NOTICE.md)
 """
 
 import argparse
@@ -73,6 +74,10 @@ VOICES = {
         "dicts": ["ko_dict"],
     },
 }
+
+# 담긴 것들의 라이선스. 업스트림 아카이브에는 라이선스 파일이 없어서 이 저장소에 둔다.
+# 버전을 올리거나 음성을 더하면 NOTICE.md 와 전문도 같이 고친다.
+LICENSES = Path(__file__).resolve().parent.parent / "licenses"
 
 # 어떤 언어를 쓰든 있어야 하는 공용 표. 이게 빠지면 실행은 되고 소리가 안 나온다.
 ESPEAK_COMMON = ["phontab", "phondata", "phonindex", "intonations"]
@@ -181,6 +186,10 @@ def bake(args: argparse.Namespace, work: Path) -> None:
     for name in (voice["model"], voice["model"] + ".json", "tokens.txt"):
         shutil.copy2(model / name, stage / name)
 
+    if not (LICENSES / "NOTICE.md").is_file():
+        raise SystemExit(f"라이선스 고지가 없다: {LICENSES / 'NOTICE.md'}")
+    shutil.copytree(LICENSES, stage / "licenses")
+
     # 앱이 무엇을 부르면 되는지 적어 둔다. 파일 이름을 앱에 박아 두지 않게 한다.
     (stage / "voice.json").write_text(
         json.dumps(
@@ -195,6 +204,7 @@ def bake(args: argparse.Namespace, work: Path) -> None:
                 "model": voice["model"],
                 "tokens": "tokens.txt",
                 "dataDir": "espeak-ng-data",
+                "licenses": "licenses",
             },
             ensure_ascii=False,
             indent=2,
