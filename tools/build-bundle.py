@@ -30,24 +30,32 @@ SHERPA_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
 MODEL_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models"
 
 # 플랫폼마다 배포본 이름과 라이브러리 확장자가 다르다.
+#
+# sha256 은 받은 원본의 해시다. 여기 담기는 실행 파일은 deskmate 사용자 PC 에서
+# 돌아가므로, 업스트림 자산이 바뀌면 조용히 다시 굽지 않고 멈춘다. sherpa-onnx 쪽은
+# 업스트림 릴리스가 공개한 digest 와 대조했다. 버전을 올리면 같이 고친다.
 PLATFORMS = {
     "osx-arm64": {
         "asset": f"sherpa-onnx-{SHERPA_VERSION}-osx-arm64-shared.tar.bz2",
+        "sha256": "b10e5c7e2c30ea03de9c442655d14860d9edc475c6251d58a8f5f06e913a1d56",
         "exe": "sherpa-onnx-offline-tts",
         "libs": ["libonnxruntime.dylib"],
     },
     "osx-x64": {
         "asset": f"sherpa-onnx-{SHERPA_VERSION}-osx-x64-shared.tar.bz2",
+        "sha256": "54aad64acee9d2d596535a6080d6f22602a720af5460e1d50461b1e1b06bee40",
         "exe": "sherpa-onnx-offline-tts",
         "libs": ["libonnxruntime.dylib"],
     },
     "linux-x64": {
         "asset": f"sherpa-onnx-{SHERPA_VERSION}-linux-x64-shared.tar.bz2",
+        "sha256": "c0bdb7907d3a74bba1d55d22bf4d9fa75586cf1530614ebe88a27b9118e015c4",
         "exe": "sherpa-onnx-offline-tts",
         "libs": ["libonnxruntime.so"],
     },
     "win-x64": {
         "asset": f"sherpa-onnx-{SHERPA_VERSION}-win-x64-shared-MD-Release.tar.bz2",
+        "sha256": "3e971a04b2e0ba4dfa53d381a006367ce8c9f5f09b4ae00043e9845c2baded22",
         "exe": "sherpa-onnx-offline-tts.exe",
         "libs": ["onnxruntime.dll", "sherpa-onnx-c-api.dll", "sherpa-onnx-cxx-api.dll"],
     },
@@ -57,6 +65,8 @@ PLATFORMS = {
 VOICES = {
     "ko": {
         "archive": "vits-mimic3-ko_KO-kss_low.tar.bz2",
+        # 업스트림이 해시를 공개하지 않는 자산이라 직접 받아 계산한 값이다.
+        "sha256": "f015d1d15a52ed00d6fe22757c5ef4a74283c53daf829c838fa5c22616ed789c",
         "model": "ko_KO-kss_low.onnx",
         # espeak 가 이 언어에 쓰는 사전. 나머지 언어 사전은 버린다.
         "dicts": ["ko_dict"],
@@ -67,13 +77,32 @@ VOICES = {
 ESPEAK_COMMON = ["phontab", "phondata", "phonindex", "intonations"]
 
 
-def fetch(url: str, into: Path) -> Path:
+def digest(path: Path) -> str:
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def fetch(url: str, into: Path, sha256: str) -> Path:
+    """받아 두고 해시를 맞춘다. 캐시에 있는 것도 맞춰 보고 쓴다."""
     into.parent.mkdir(parents=True, exist_ok=True)
     if into.exists():
-        print(f"  이미 받아 둠: {into.name}")
-        return into
+        if digest(into) == sha256:
+            print(f"  이미 받아 둠: {into.name}")
+            return into
+        # 받다 끊긴 파일이 남은 것이다. 지우지 않으면 같은 오류가 계속 난다.
+        print(f"  받아 둔 것이 해시와 달라 다시 받는다: {into.name}")
+        into.unlink()
     print(f"  받는 중: {url}")
-    urllib.request.urlretrieve(url, into)
+    # 다 받고 해시까지 맞은 뒤에야 제 이름을 준다. 중간에 끊겨도 캐시가 더러워지지 않는다.
+    part = into.with_name(into.name + ".part")
+    try:
+        urllib.request.urlretrieve(url, part)
+        got = digest(part)
+        if got != sha256:
+            raise SystemExit(f"해시가 다르다: {url}\n  기대 {sha256}\n  실제 {got}")
+        part.replace(into)
+    finally:
+        part.unlink(missing_ok=True)
     return into
 
 
@@ -116,11 +145,15 @@ def main() -> None:
 
     print(f"[{args.platform} / {args.voice}]")
     sherpa = unpack(
-        fetch(f"{SHERPA_URL}/{SHERPA_VERSION}/{plat['asset']}", cache / plat["asset"]),
+        fetch(
+            f"{SHERPA_URL}/{SHERPA_VERSION}/{plat['asset']}",
+            cache / plat["asset"],
+            plat["sha256"],
+        ),
         work / "sherpa",
     )
     model = unpack(
-        fetch(f"{MODEL_URL}/{voice['archive']}", cache / voice["archive"]),
+        fetch(f"{MODEL_URL}/{voice['archive']}", cache / voice["archive"], voice["sha256"]),
         work / "model",
     )
 
