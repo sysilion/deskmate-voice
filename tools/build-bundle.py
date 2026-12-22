@@ -188,7 +188,8 @@ def bake(args: argparse.Namespace, work: Path) -> None:
 
     if not (LICENSES / "NOTICE.md").is_file():
         raise SystemExit(f"라이선스 고지가 없다: {LICENSES / 'NOTICE.md'}")
-    shutil.copytree(LICENSES, stage / "licenses")
+    # 숨김 파일(.DS_Store 같은 것)이 섞이면 같은 입력에서 다른 zip 이 나온다.
+    shutil.copytree(LICENSES, stage / "licenses", ignore=shutil.ignore_patterns(".*"))
 
     # 앱이 무엇을 부르면 되는지 적어 둔다. 파일 이름을 앱에 박아 두지 않게 한다.
     (stage / "voice.json").write_text(
