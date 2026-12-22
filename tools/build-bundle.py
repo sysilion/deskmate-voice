@@ -21,6 +21,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -136,12 +137,16 @@ def main() -> None:
     ap.add_argument("--cache", default=".cache")
     args = ap.parse_args()
 
+    # 풀어 놓는 곳은 캐시 밖에 둔다. 캐시(CI 에서는 actions/cache)에는 받은 원본만 남긴다.
+    with tempfile.TemporaryDirectory(prefix="deskmate-voice-") as tmp:
+        bake(args, Path(tmp))
+
+
+def bake(args: argparse.Namespace, work: Path) -> None:
     plat = PLATFORMS[args.platform]
     voice = VOICES[args.voice]
     cache = Path(args.cache)
     out = Path(args.out)
-    work = cache / "work" / f"{args.platform}-{args.voice}"
-    shutil.rmtree(work, ignore_errors=True)
 
     print(f"[{args.platform} / {args.voice}]")
     sherpa = unpack(
@@ -215,10 +220,10 @@ def main() -> None:
             info.external_attr = (0o755 if executable else 0o644) << 16
             zf.writestr(info, path.read_bytes())
 
-    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    sha = digest(archive)
     size = archive.stat().st_size
-    print(f"  -> {name}  {size / 1048576:.1f}MB  sha256:{digest[:16]}…")
-    (out / f"{name}.sha256").write_text(f"{digest}  {name}\n", encoding="utf-8")
+    print(f"  -> {name}  {size / 1048576:.1f}MB  sha256:{sha[:16]}…")
+    (out / f"{name}.sha256").write_text(f"{sha}  {name}\n", encoding="utf-8")
     return
 
 
