@@ -48,7 +48,7 @@ python -m unittest discover -s tests        # 네트워크 없이 도는 시험
 
 | 구성 요소 | 라이선스 |
 | --- | --- |
-| sherpa-onnx 실행 파일 | Apache-2.0. 정적으로 링크된 espeak-ng 때문에 실행 파일 전체는 GPL-3.0 조건 |
+| sherpa-onnx 실행 파일과 Windows DLL | Apache-2.0. 정적으로 링크된 espeak-ng 때문에 GPL-3.0 조건. 함께 링크된 나머지는 `NOTICE.md` 참고 |
 | espeak-ng 와 발음 데이터 | GPL-3.0 이상 |
 | onnxruntime | MIT |
 | 한국어 음성 `ko_KO-kss_low` | CC0-1.0 (학습에 쓴 KSS 데이터셋은 CC BY-NC-SA 4.0 으로 표기됨) |

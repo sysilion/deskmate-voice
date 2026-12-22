@@ -12,14 +12,24 @@
 - 소스: <https://github.com/k2-fsa/sherpa-onnx/tree/v1.13.8>
 - 전문: `sherpa-onnx-LICENSE.txt`
 
-실행 파일에는 sherpa-onnx 가 빌드할 때 함께 정적으로 링크한 구성 요소가 들어 있다.
-그중 espeak-ng(GPL-3.0 이상)가 포함되므로 **실행 파일 전체는 GPL-3.0 조건으로 배포된다.**
-링크된 구성 요소와 그 정확한 버전은 위 소스의 `cmake/` 폴더에 고정되어 있다
-(openfst, kaldi-decoder, kaldi-native-fbank, cppjieba 등).
+실행 파일(Windows 는 `sherpa-onnx-c-api.dll`, `sherpa-onnx-cxx-api.dll` 도)에는 sherpa-onnx 가
+빌드할 때 정적으로 링크한 구성 요소가 들어 있다. 그중 espeak-ng(GPL-3.0 이상)가 포함되므로
+**이 실행 파일과 DLL 은 GPL-3.0 조건으로 배포된다.** 정확한 버전은 위 소스의 `cmake/` 에 고정되어 있다.
+
+| 구성 요소 | 버전 | 라이선스 | 전문 |
+| --- | --- | --- | --- |
+| [kaldi-native-fbank](https://github.com/csukuangfj/kaldi-native-fbank/tree/v1.22.3) | v1.22.3 | Apache-2.0 | `sherpa-onnx-LICENSE.txt` 와 같은 글 |
+| [kissfft](https://github.com/mborgerding/kissfft/tree/febd4caeed32e33ad8b2e0bb5ea77542c40f18ec) (kaldi-native-fbank 가 씀) | febd4ca | BSD-3-Clause | `kissfft-LICENSE.txt` |
+| [kaldi-decoder](https://github.com/k2-fsa/kaldi-decoder/tree/v0.3.0) | v0.3.0 | Apache-2.0 | `sherpa-onnx-LICENSE.txt` 와 같은 글 |
+| [openfst](https://github.com/csukuangfj/openfst/tree/v1.8.5-2026-07-09) | v1.8.5-2026-07-09 | Apache-2.0 | `sherpa-onnx-LICENSE.txt` 와 같은 글 |
+| [simple-sentencepiece](https://github.com/pkufool/simple-sentencepiece/tree/v0.7) | v0.7 | Apache-2.0 | `sherpa-onnx-LICENSE.txt` 와 같은 글 |
+| [nlohmann/json](https://github.com/nlohmann/json/tree/v3.12.0) | v3.12.0 | MIT | `nlohmann-json-LICENSE.txt` |
+| [hclust-cpp](https://github.com/csukuangfj/hclust-cpp/tree/2026-02-25) | 2026-02-25 | BSD-2-Clause | `hclust-cpp-LICENSE.txt` |
+| espeak-ng, piper-phonemize | 아래 | GPL-3.0 이상, MIT | 아래 |
 
 ## espeak-ng — GPL-3.0 이상
 
-- 담긴 것: 실행 파일 안의 espeak-ng 라이브러리, `espeak-ng-data/` 의 발음 데이터
+- 담긴 것: 실행 파일(과 Windows DLL) 안의 espeak-ng 라이브러리, `espeak-ng-data/` 의 발음 데이터
 - 소스(sherpa-onnx v1.13.8 이 쓰는 커밋):
   <https://github.com/csukuangfj/espeak-ng/tree/ed530aa113046142eb5115cf2fc9157854d0ffe1>
 - 전문: `espeak-ng-COPYING.txt`(GPL-3.0). 일부 파일은 `espeak-ng-COPYING.APACHE.txt`,
