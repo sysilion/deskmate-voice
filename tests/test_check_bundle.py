@@ -54,6 +54,20 @@ class CheckBundleTest(unittest.TestCase):
     def test_exe_without_permission(self):
         self.assertNotEqual(checker.check(self.bundle(exe_mode=0o644)), [])
 
+    def test_unknown_platform(self):
+        spec = {**SPEC, "platform": "linux-arm64"}
+        path = self.bundle(spec=spec)
+        renamed = path.with_name("voice-ko-linux-arm64.zip")
+        path.rename(renamed)
+        self.assertNotEqual(checker.check(renamed), [])
+
+    def test_too_many_entries(self):
+        path = self.bundle()
+        with zipfile.ZipFile(path, "a") as zf:
+            for i in range(checker.MAX_ENTRIES):
+                zf.writestr(f"espeak-ng-data/extra{i}", b"")
+        self.assertNotEqual(checker.check(path), [])
+
     def test_name_mismatch(self):
         self.assertNotEqual(checker.check(self.bundle(spec={**SPEC, "platform": "win-x64"})), [])
 

@@ -13,15 +13,26 @@ import sys
 import zipfile
 from pathlib import Path
 
+# deskmate 가 받을 때 거르는 기준. 앱 쪽(voicepack.rs, characters.rs)과 맞춘다.
+PLATFORMS = {"osx-arm64", "osx-x64", "linux-x64", "win-x64"}
+MAX_BYTES = 512 * 1024 * 1024
+MAX_ENTRIES = 2000
+
 
 def check(path: Path) -> list[str]:
     """문제를 모아 돌려준다. 비어 있으면 괜찮은 것이다."""
     problems = []
+    if path.stat().st_size > MAX_BYTES:
+        problems.append(f"앱이 받는 상한({MAX_BYTES} 바이트)보다 크다")
     with zipfile.ZipFile(path) as zf:
         infos = {i.filename: i for i in zf.infolist()}
         if "voice.json" not in infos:
-            return ["voice.json 이 없다"]
+            return problems + ["voice.json 이 없다"]
         spec = json.loads(zf.read("voice.json"))
+    if len(infos) > MAX_ENTRIES:
+        problems.append(f"항목이 {len(infos)}개로 앱의 상한({MAX_ENTRIES})을 넘는다")
+    if spec.get("platform") not in PLATFORMS:
+        problems.append(f"앱이 모르는 플랫폼이다: {spec.get('platform')}")
 
     if path.name != f"voice-{spec.get('voice')}-{spec.get('platform')}.zip":
         problems.append(f"voice.json 의 음성·플랫폼이 파일 이름과 다르다: {spec.get('voice')}/{spec.get('platform')}")
