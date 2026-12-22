@@ -50,7 +50,7 @@ jobs:
       # 손으로 돌릴 때 브랜치 이름이 태그 자리에 들어가면 없는 주소를 가리킨다.
       - name: 목록 만들기
         env:
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag || 'dry-run' }}
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag || 'dry-run' }}
         run: python tools/write-manifest.py --dir dist --tag "$TAG"
 
       - name: 확인
@@ -58,14 +58,15 @@ jobs:
           ls -lh dist
           cat dist/manifest.json
 
+      # 손으로 돌리면 태그에서 돌려도 릴리스를 건드리지 않는다. 앱이 최신 릴리스를 바로 읽는다.
       - uses: actions/upload-artifact@v4
-        if: github.ref_type != 'tag'
+        if: github.event_name != 'push'
         with:
           name: voice-bundles
           path: dist/
 
       - uses: softprops/action-gh-release@v2
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         with:
           files: dist/*
           body: |
@@ -76,7 +77,8 @@ jobs:
 
             담긴 것은 각자의 라이선스를 따릅니다. 각 번들의 `licenses/` 에 고지와 전문이 있습니다.
 
-            - sherpa-onnx: Apache-2.0 (실행 파일에 espeak-ng 가 정적으로 링크되어 실행 파일 전체는 GPL-3.0 조건)
-            - espeak-ng: GPL-3.0 이상. 소스는 https://github.com/k2-fsa/sherpa-onnx 의 해당 버전 `cmake/` 에 고정된 커밋에 있습니다.
-            - onnxruntime: MIT
-            - 한국어 음성 ko_KO-kss_low: CC0-1.0 (MycroftAI mimic3-voices, KSS 데이터셋 기반)
+            - sherpa-onnx v1.13.8: Apache-2.0. espeak-ng 가 정적으로 링크되어 실행 파일과 Windows DLL 은 GPL-3.0 조건입니다.
+              함께 링크된 구성 요소와 버전은 번들의 `licenses/NOTICE.md` 에 있습니다.
+            - espeak-ng: GPL-3.0 이상. 소스는 https://github.com/csukuangfj/espeak-ng/tree/ed530aa113046142eb5115cf2fc9157854d0ffe1
+            - onnxruntime 1.28.2: MIT
+            - 한국어 음성 ko_KO-kss_low: CC0-1.0 (MycroftAI mimic3-voices). 학습에 쓴 KSS 데이터셋은 배포처가 CC BY-NC-SA 4.0 으로 표기합니다.
