@@ -12,6 +12,7 @@ sherpa-onnx 배포본과 음성 모델에서 **말하는 데 필요한 것만** 
   lib/          그 실행 파일이 실제로 링크하는 라이브러리만
   espeak-ng-data/  이 음성이 쓰는 언어 사전과 공용 표만
   *.onnx, tokens.txt, *.onnx.json
+  licenses/     담긴 것들의 라이선스 전문과 고지(NOTICE.md)
 """
 
 import argparse
@@ -21,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -30,24 +32,32 @@ SHERPA_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
 MODEL_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models"
 
 # 플랫폼마다 배포본 이름과 라이브러리 확장자가 다르다.
+#
+# sha256 은 받은 원본의 해시다. 여기 담기는 실행 파일은 deskmate 사용자 PC 에서
+# 돌아가므로, 업스트림 자산이 바뀌면 조용히 다시 굽지 않고 멈춘다. sherpa-onnx 쪽은
+# 업스트림 릴리스가 공개한 digest 와 대조했다. 버전을 올리면 같이 고친다.
 PLATFORMS = {
     "osx-arm64": {
         "asset": f"sherpa-onnx-{SHERPA_VERSION}-osx-arm64-shared.tar.bz2",
+        "sha256": "b10e5c7e2c30ea03de9c442655d14860d9edc475c6251d58a8f5f06e913a1d56",
         "exe": "sherpa-onnx-offline-tts",
         "libs": ["libonnxruntime.dylib"],
     },
     "osx-x64": {
         "asset": f"sherpa-onnx-{SHERPA_VERSION}-osx-x64-shared.tar.bz2",
+        "sha256": "54aad64acee9d2d596535a6080d6f22602a720af5460e1d50461b1e1b06bee40",
         "exe": "sherpa-onnx-offline-tts",
         "libs": ["libonnxruntime.dylib"],
     },
     "linux-x64": {
         "asset": f"sherpa-onnx-{SHERPA_VERSION}-linux-x64-shared.tar.bz2",
+        "sha256": "c0bdb7907d3a74bba1d55d22bf4d9fa75586cf1530614ebe88a27b9118e015c4",
         "exe": "sherpa-onnx-offline-tts",
         "libs": ["libonnxruntime.so"],
     },
     "win-x64": {
         "asset": f"sherpa-onnx-{SHERPA_VERSION}-win-x64-shared-MD-Release.tar.bz2",
+        "sha256": "3e971a04b2e0ba4dfa53d381a006367ce8c9f5f09b4ae00043e9845c2baded22",
         "exe": "sherpa-onnx-offline-tts.exe",
         "libs": ["onnxruntime.dll", "sherpa-onnx-c-api.dll", "sherpa-onnx-cxx-api.dll"],
     },
@@ -57,23 +67,48 @@ PLATFORMS = {
 VOICES = {
     "ko": {
         "archive": "vits-mimic3-ko_KO-kss_low.tar.bz2",
+        # 업스트림이 해시를 공개하지 않는 자산이라 직접 받아 계산한 값이다.
+        "sha256": "f015d1d15a52ed00d6fe22757c5ef4a74283c53daf829c838fa5c22616ed789c",
         "model": "ko_KO-kss_low.onnx",
         # espeak 가 이 언어에 쓰는 사전. 나머지 언어 사전은 버린다.
         "dicts": ["ko_dict"],
     },
 }
 
+# 담긴 것들의 라이선스. 업스트림 아카이브에는 라이선스 파일이 없어서 이 저장소에 둔다.
+# 버전을 올리거나 음성을 더하면 NOTICE.md 와 전문도 같이 고친다.
+LICENSES = Path(__file__).resolve().parent.parent / "licenses"
+
 # 어떤 언어를 쓰든 있어야 하는 공용 표. 이게 빠지면 실행은 되고 소리가 안 나온다.
 ESPEAK_COMMON = ["phontab", "phondata", "phonindex", "intonations"]
 
 
-def fetch(url: str, into: Path) -> Path:
+def digest(path: Path) -> str:
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def fetch(url: str, into: Path, sha256: str) -> Path:
+    """받아 두고 해시를 맞춘다. 캐시에 있는 것도 맞춰 보고 쓴다."""
     into.parent.mkdir(parents=True, exist_ok=True)
     if into.exists():
-        print(f"  이미 받아 둠: {into.name}")
-        return into
+        if digest(into) == sha256:
+            print(f"  이미 받아 둠: {into.name}")
+            return into
+        # 받다 끊긴 파일이 남은 것이다. 지우지 않으면 같은 오류가 계속 난다.
+        print(f"  받아 둔 것이 해시와 달라 다시 받는다: {into.name}")
+        into.unlink()
     print(f"  받는 중: {url}")
-    urllib.request.urlretrieve(url, into)
+    # 다 받고 해시까지 맞은 뒤에야 제 이름을 준다. 중간에 끊겨도 캐시가 더러워지지 않는다.
+    part = into.with_name(into.name + ".part")
+    try:
+        urllib.request.urlretrieve(url, part)
+        got = digest(part)
+        if got != sha256:
+            raise SystemExit(f"해시가 다르다: {url}\n  기대 {sha256}\n  실제 {got}")
+        part.replace(into)
+    finally:
+        part.unlink(missing_ok=True)
     return into
 
 
@@ -107,20 +142,28 @@ def main() -> None:
     ap.add_argument("--cache", default=".cache")
     args = ap.parse_args()
 
+    # 풀어 놓는 곳은 캐시 밖에 둔다. 캐시(CI 에서는 actions/cache)에는 받은 원본만 남긴다.
+    with tempfile.TemporaryDirectory(prefix="deskmate-voice-") as tmp:
+        bake(args, Path(tmp))
+
+
+def bake(args: argparse.Namespace, work: Path) -> None:
     plat = PLATFORMS[args.platform]
     voice = VOICES[args.voice]
     cache = Path(args.cache)
     out = Path(args.out)
-    work = cache / "work" / f"{args.platform}-{args.voice}"
-    shutil.rmtree(work, ignore_errors=True)
 
     print(f"[{args.platform} / {args.voice}]")
     sherpa = unpack(
-        fetch(f"{SHERPA_URL}/{SHERPA_VERSION}/{plat['asset']}", cache / plat["asset"]),
+        fetch(
+            f"{SHERPA_URL}/{SHERPA_VERSION}/{plat['asset']}",
+            cache / plat["asset"],
+            plat["sha256"],
+        ),
         work / "sherpa",
     )
     model = unpack(
-        fetch(f"{MODEL_URL}/{voice['archive']}", cache / voice["archive"]),
+        fetch(f"{MODEL_URL}/{voice['archive']}", cache / voice["archive"], voice["sha256"]),
         work / "model",
     )
 
@@ -143,6 +186,11 @@ def main() -> None:
     for name in (voice["model"], voice["model"] + ".json", "tokens.txt"):
         shutil.copy2(model / name, stage / name)
 
+    if not (LICENSES / "NOTICE.md").is_file():
+        raise SystemExit(f"라이선스 고지가 없다: {LICENSES / 'NOTICE.md'}")
+    # 숨김 파일(.DS_Store 같은 것)이 섞이면 같은 입력에서 다른 zip 이 나온다.
+    shutil.copytree(LICENSES, stage / "licenses", ignore=shutil.ignore_patterns(".*"))
+
     # 앱이 무엇을 부르면 되는지 적어 둔다. 파일 이름을 앱에 박아 두지 않게 한다.
     (stage / "voice.json").write_text(
         json.dumps(
@@ -157,6 +205,7 @@ def main() -> None:
                 "model": voice["model"],
                 "tokens": "tokens.txt",
                 "dataDir": "espeak-ng-data",
+                "licenses": "licenses",
             },
             ensure_ascii=False,
             indent=2,
@@ -182,10 +231,10 @@ def main() -> None:
             info.external_attr = (0o755 if executable else 0o644) << 16
             zf.writestr(info, path.read_bytes())
 
-    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    sha = digest(archive)
     size = archive.stat().st_size
-    print(f"  -> {name}  {size / 1048576:.1f}MB  sha256:{digest[:16]}…")
-    (out / f"{name}.sha256").write_text(f"{digest}  {name}\n", encoding="utf-8")
+    print(f"  -> {name}  {size / 1048576:.1f}MB  sha256:{sha[:16]}…")
+    (out / f"{name}.sha256").write_text(f"{sha}  {name}\n", encoding="utf-8")
     return
 
 
